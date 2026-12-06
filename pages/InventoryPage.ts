@@ -1,4 +1,5 @@
-﻿import { type Locator, type Page } from '@playwright/test';
+
+import { type Locator, type Page } from '@playwright/test';
 
 export class InventoryPage {
   readonly page: Page;
@@ -14,7 +15,11 @@ export class InventoryPage {
   }
 
   addToCartButton(productSlug: string): Locator {
-    return this.page.getByTestId(`add-to-cart-${productSlug}`); }  removeFromCartButton(productSlug: string): Locator { return this.page.getByTestId(`remove-${productSlug}`);
+    return this.page.getByTestId(`add-to-cart-${productSlug}`);
+  }
+
+  removeFromCartButton(productSlug: string): Locator {
+    return this.page.getByTestId(`remove-${productSlug}`);
   }
 
   async addProductToCart(productSlug: string): Promise<void> {
