@@ -5,7 +5,24 @@ import { CartPage } from '../pages/CartPage';
 import { CheckoutPage } from '../pages/CheckoutPage';
 import { TEST_DATA } from '../fixtures/test-data';
 
-test.describe('TS_SAUCEDEMO_E2E: Kompletni korisnički tok kupovine', () => {
+function moneyToCents(text: string, prefix = ''): number {
+  const value = text.trim();
+
+  if (!value.startsWith(prefix)) {
+    throw new Error(`Unexpected price label: ${text}`);
+  }
+
+  const amount = value.slice(prefix.length).trim();
+  const match = /^\$(\d+)\.(\d{2})$/.exec(amount);
+
+  if (!match) {
+    throw new Error(`Invalid monetary amount: ${text}`);
+  }
+
+  return Number(match[1]) * 100 + Number(match[2]);
+}
+
+test.describe('TS_SAUCEDEMO_E2E: Kompletni korisnicki tok kupovine', () => {
   let loginPage: LoginPage;
   let inventoryPage: InventoryPage;
   let cartPage: CartPage;
@@ -20,82 +37,127 @@ test.describe('TS_SAUCEDEMO_E2E: Kompletni korisnički tok kupovine', () => {
     await loginPage.goto();
   });
 
-  test('TC_E2E_001: Uspešno logovanje, dodavanje proizvoda u korpu i kompletna kupovina', async ({
+  test('TC_E2E_001: Uspesno logovanje, dodavanje proizvoda u korpu i kompletna kupovina', async ({
     page,
   }) => {
-    await test.step('1. Prijava korisnika sa validnim kredencijalima', async () => {
-      await expect(page).toHaveTitle(TEST_DATA.messages.loginPageTitle);
+    const { credentials, product, checkoutInfo, messages } = TEST_DATA;
+    const expectedQuantity = String(product.quantity);
+
+    await test.step('1. Prijava korisnika', async () => {
+      await expect(page).toHaveURL('/');
+      await expect(page).toHaveTitle(messages.loginPageTitle);
+      await expect(loginPage.usernameInput).toBeVisible();
+      await expect(loginPage.passwordInput).toBeVisible();
       await expect(loginPage.loginButton).toBeVisible();
 
-      await loginPage.login(
-        TEST_DATA.credentials.username,
-        TEST_DATA.credentials.password
-      );
+      await loginPage.login(credentials.username, credentials.password);
 
-      await expect(page).toHaveURL(/.*inventory\.html/);
-      await expect(inventoryPage.pageTitle).toHaveText(TEST_DATA.messages.inventoryHeading);
+      await expect(page).toHaveURL('/inventory.html');
+      await expect(inventoryPage.pageTitle).toHaveText(messages.inventoryHeading);
+      await expect(inventoryPage.cartBadge).toBeHidden();
     });
 
-    await test.step('2. Dodavanje proizvoda u korpu i provera stanja korpe', async () => {
-      await inventoryPage.addProductToCart(TEST_DATA.product.slug);
+    await test.step('2. Dodavanje proizvoda u korpu', async () => {
+      await expect(inventoryPage.addToCartButton(product.slug)).toBeVisible();
 
-      await expect(inventoryPage.removeFromCartButton(TEST_DATA.product.slug)).toBeVisible();
-      await expect(inventoryPage.cartBadge).toHaveText('1');
+      await inventoryPage.addProductToCart(product.slug);
+
+      await expect(inventoryPage.removeFromCartButton(product.slug)).toBeVisible();
+      await expect(inventoryPage.addToCartButton(product.slug)).toBeHidden();
+      await expect(inventoryPage.cartBadge).toHaveText(expectedQuantity);
     });
 
-    await test.step('3. Pregled korpe i pokretanje procesa naplate (Checkout)', async () => {
+    await test.step('3. Pregled korpe', async () => {
       await inventoryPage.openCart();
 
-      await expect(page).toHaveURL(/.*cart\.html/);
-      await expect(cartPage.pageTitle).toHaveText('Your Cart');
-      await expect(cartPage.checkoutButton).toBeVisible();
-      await expect(cartPage.itemName).toHaveText(TEST_DATA.product.name);
-      await expect(cartPage.itemPrice).toHaveText(TEST_DATA.product.expectedPrice);
+      await expect(page).toHaveURL('/cart.html');
+      await expect(cartPage.pageTitle).toHaveText(messages.cartHeading);
+      await expect(cartPage.items).toHaveCount(1);
+      await expect(cartPage.itemName).toHaveText(product.name);
+      await expect(cartPage.itemPrice).toHaveText(product.expectedPrice);
+      await expect(cartPage.itemQuantity).toHaveText(expectedQuantity);
+      await expect(cartPage.checkoutButton).toBeEnabled();
 
       await cartPage.proceedToCheckout();
     });
 
-    await test.step('4. Unos podataka kupca za dostavu', async () => {
-      await expect(page).toHaveURL(/.*checkout-step-one\.html/);
+    await test.step('4. Unos podataka kupca', async () => {
+      await expect(page).toHaveURL('/checkout-step-one.html');
+      await expect(checkoutPage.pageTitle).toHaveText(
+        messages.checkoutInformationHeading
+      );
       await expect(checkoutPage.firstNameInput).toBeVisible();
+      await expect(checkoutPage.lastNameInput).toBeVisible();
+      await expect(checkoutPage.postalCodeInput).toBeVisible();
+      await expect(checkoutPage.continueButton).toBeEnabled();
 
       await checkoutPage.fillCustomerInformation(
-        TEST_DATA.checkoutInfo.firstName,
-        TEST_DATA.checkoutInfo.lastName,
-        TEST_DATA.checkoutInfo.postalCode
+        checkoutInfo.firstName,
+        checkoutInfo.lastName,
+        checkoutInfo.postalCode
       );
     });
 
-    await test.step('5. Provera pregleda porudžbine i obračuna cene', async () => {
-      await expect(page).toHaveURL(/.*checkout-step-two\.html/);
-      await expect(checkoutPage.finishButton).toBeVisible();
-      await expect(checkoutPage.overviewItemName).toHaveText(TEST_DATA.product.name);
-      await expect(checkoutPage.overviewItemPrice).toHaveText(TEST_DATA.product.expectedPrice);
+    await test.step('5. Pregled porudzbine i provera obracuna', async () => {
+      await expect(page).toHaveURL('/checkout-step-two.html');
+      await expect(checkoutPage.pageTitle).toHaveText(
+        messages.checkoutOverviewHeading
+      );
+      await expect(checkoutPage.overviewItems).toHaveCount(1);
+      await expect(checkoutPage.overviewItemName).toHaveText(product.name);
+      await expect(checkoutPage.overviewItemPrice).toHaveText(product.expectedPrice);
+      await expect(checkoutPage.overviewItemQuantity).toHaveText(expectedQuantity);
 
-      const subtotalText = await checkoutPage.subtotalLabel.innerText();
-      const taxText = await checkoutPage.taxLabel.innerText();
-      const totalText = await checkoutPage.totalLabel.innerText();
+      await expect(checkoutPage.subtotalLabel).toBeVisible();
+      await expect(checkoutPage.taxLabel).toBeVisible();
+      await expect(checkoutPage.totalLabel).toBeVisible();
 
-      const subtotal = parseFloat(subtotalText.replace(/[^0-9.]/g, ''));
-      const tax = parseFloat(taxText.replace(/[^0-9.]/g, ''));
-      const total = parseFloat(totalText.replace(/[^0-9.]/g, ''));
+      const subtotal = moneyToCents(
+        await checkoutPage.subtotalLabel.innerText(),
+        'Item total:'
+      );
+      const tax = moneyToCents(
+        await checkoutPage.taxLabel.innerText(),
+        'Tax:'
+      );
+      const total = moneyToCents(
+        await checkoutPage.totalLabel.innerText(),
+        'Total:'
+      );
 
-      expect(subtotal + tax).toBeCloseTo(total, 2);
+      const expectedSubtotal =
+        moneyToCents(product.expectedPrice) * product.quantity;
 
+      expect(subtotal, 'Subtotal must match the selected product price').toBe(
+        expectedSubtotal
+      );
+      expect(tax, 'Tax must not be negative').toBeGreaterThanOrEqual(0);
+      expect(total, 'Total must equal subtotal plus tax').toBe(subtotal + tax);
+
+      await expect(checkoutPage.finishButton).toBeEnabled();
       await checkoutPage.finishOrder();
     });
 
-    await test.step('6. Verifikacija potvrde porudžbine i povratak na početnu stranicu', async () => {
-      await expect(page).toHaveURL(/.*checkout-complete\.html/);
-      await expect(checkoutPage.completeHeader).toBeVisible();
-      await expect(checkoutPage.completeText).toContainText(
-        TEST_DATA.messages.orderConfirmationSubtext
+    await test.step('6. Potvrda kupovine i povratak u katalog', async () => {
+      await expect(page).toHaveURL('/checkout-complete.html');
+      await expect(checkoutPage.pageTitle).toHaveText(
+        messages.checkoutCompleteHeading
       );
+      await expect(checkoutPage.completeHeader).toBeVisible();
+      await expect(checkoutPage.completeHeader).toHaveText(
+        messages.orderConfirmationHeading
+      );
+      await expect(checkoutPage.completeText).toContainText(
+        messages.orderConfirmationSubtext
+      );
+      await expect(checkoutPage.backHomeButton).toBeEnabled();
 
       await checkoutPage.backHome();
 
-      await expect(page).toHaveURL(/.*inventory\.html/);
+      await expect(page).toHaveURL('/inventory.html');
+      await expect(inventoryPage.pageTitle).toHaveText(messages.inventoryHeading);
       await expect(inventoryPage.cartBadge).toBeHidden();
+      await expect(inventoryPage.addToCartButton(product.slug)).toBeVisible();
     });
   });
 });

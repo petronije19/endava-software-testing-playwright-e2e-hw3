@@ -2,12 +2,15 @@
 
 export class CheckoutPage {
   readonly page: Page;
+  readonly pageTitle: Locator;
   readonly firstNameInput: Locator;
   readonly lastNameInput: Locator;
   readonly postalCodeInput: Locator;
   readonly continueButton: Locator;
+  readonly overviewItems: Locator;
   readonly overviewItemName: Locator;
   readonly overviewItemPrice: Locator;
+  readonly overviewItemQuantity: Locator;
   readonly subtotalLabel: Locator;
   readonly taxLabel: Locator;
   readonly totalLabel: Locator;
@@ -18,17 +21,20 @@ export class CheckoutPage {
 
   constructor(page: Page) {
     this.page = page;
+    this.pageTitle = page.getByTestId('title');
     this.firstNameInput = page.getByPlaceholder('First Name');
     this.lastNameInput = page.getByPlaceholder('Last Name');
     this.postalCodeInput = page.getByPlaceholder('Zip/Postal Code');
     this.continueButton = page.getByRole('button', { name: 'Continue' });
+    this.overviewItems = page.getByTestId('inventory-item');
     this.overviewItemName = page.getByTestId('inventory-item-name');
     this.overviewItemPrice = page.getByTestId('inventory-item-price');
+    this.overviewItemQuantity = page.getByTestId('item-quantity');
     this.subtotalLabel = page.getByTestId('subtotal-label');
     this.taxLabel = page.getByTestId('tax-label');
     this.totalLabel = page.getByTestId('total-label');
     this.finishButton = page.getByRole('button', { name: 'Finish' });
-    this.completeHeader = page.getByRole('heading', { name: 'Thank you for your order!' });
+    this.completeHeader = page.getByTestId('complete-header');
     this.completeText = page.getByTestId('complete-text');
     this.backHomeButton = page.getByRole('button', { name: 'Back Home' });
   }
