@@ -1,4 +1,6 @@
-﻿# SauceDemo - Playwright E2E Testing
+# Endava - Software Testing Fundamentals: Homework 3
+
+SauceDemo E2E Test Automation with Playwright and TypeScript
 
 Domaci zadatak 3 - Osnove testiranja softvera
 (Endava kurs, MATF 2026).
@@ -82,7 +84,7 @@ Neuspeh bilo koje provere rezultuje neuspesnim testom.
 ## Struktura projekta
 
 ```text
-saucedemo-playwright-e2e-hw3/
+endava-software-testing-playwright-e2e-hw3/
 |-- .github/
 |   `-- workflows/
 |       `-- playwright.yml
@@ -112,8 +114,8 @@ i provere ocekivanih rezultata.
 Preporuceno okruzenje: Node.js 22 i npm.
 
 ```bash
-git clone https://github.com/petronije19/saucedemo-playwright-e2e-hw3.git
-cd saucedemo-playwright-e2e-hw3
+git clone https://github.com/petronije19/endava-software-testing-playwright-e2e-hw3.git
+cd endava-software-testing-playwright-e2e-hw3
 npm ci
 npx playwright install
 ```

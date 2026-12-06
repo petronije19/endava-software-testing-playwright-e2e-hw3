@@ -1,7 +1,7 @@
 {
-  "name": "saucedemo-playwright-e2e-hw3",
+  "name": "endava-software-testing-playwright-e2e-hw3",
   "version": "1.0.0",
-  "description": "E2E Playwright TypeScript POM test for SauceDemo - Homework 3",
+  "description": "Endava Software Testing Fundamentals - Homework 3: SauceDemo E2E automation with Playwright, TypeScript and POM",
   "scripts": {
     "test": "playwright test",
     "test:headed": "playwright test --headed",
